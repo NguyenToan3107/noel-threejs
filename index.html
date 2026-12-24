@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#1a0910" />
+  <title>Giáng Sinh An Lành ✦ Merry Christmas</title>
+  <link
+    rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23280a14'/><polygon points='32,8 14,34 22,34 11,50 53,50 42,34 50,34' fill='%231b6e42'/><rect x='28' y='50' width='8' height='7' rx='2' fill='%235c341d'/><circle cx='32' cy='9' r='4.5' fill='%23ffdf84'/></svg>"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500;1,600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Three.js WebGL Canvas Container -->
+  <div id="scene-container" aria-label="Cảnh Giáng Sinh 3D với cây thông và ông già Noel"></div>
+
+  <!-- Festive Welcome Overlay (unlocks browser audio smoothly on first tap) -->
+  <div id="intro-overlay" class="intro-overlay">
+    <div class="intro-card">
+      <div class="intro-ornament" aria-hidden="true">❄ ✦ ❄</div>
+      <p id="intro-eyebrow" class="intro-eyebrow">GIÁNG SINH AN LÀNH 2026</p>
+      <h1 id="intro-title" class="intro-title">Merry Christmas</h1>
+      <p id="intro-quote" class="intro-quote">
+        “Chờ anh chút thôi, khi mùa đông vừa sang,<br />
+        xếp lại hết ngổn ngang…”
+      </p>
+      <div class="intro-highlights" aria-hidden="true">
+        <span>🚂 Tàu hỏa &amp; Cây thông 3D</span>
+        <span>🦌 Ông già Noel &amp; Tuần lộc</span>
+        <span>🎆 Pháo hoa &amp; Mở quà</span>
+      </div>
+      <button id="enter-btn" class="btn-primary" type="button">
+        <span>Thắp sáng đêm Noel &amp; bật nhạc</span>
+        <span class="btn-sparkle" aria-hidden="true">✦</span>
+      </button>
+      <button id="enter-silent-btn" class="btn-ghost" type="button">
+        Vào xem cảnh 3D (tắt nhạc)
+      </button>
+    </div>
+  </div>
+
+  <!-- Minimal Floating Festive Header -->
+  <header class="top-header" aria-label="Lời chúc Giáng Sinh">
+    <p id="top-eyebrow" class="eyebrow">✦ ĐÊM GIÁNG SINH AN LÀNH ✦</p>
+    <h1 id="top-title" class="hero-title">Merry Christmas</h1>
+    <p id="wish-line" class="hero-subtitle">
+      Chờ anh chút thôi, khi mùa đông vừa sang…
+    </p>
+  </header>
+
+  <!-- Mystery Gift Toast Banner -->
+  <div id="gift-toast" class="gift-toast" role="status" aria-live="polite" hidden>
+    <span class="gift-toast-icon" id="gift-toast-icon" aria-hidden="true">🎁</span>
+    <div class="gift-toast-copy">
+      <strong id="gift-toast-title">Món quà Giáng Sinh bí mật</strong>
+      <p id="gift-toast-desc"></p>
+    </div>
+    <button id="gift-toast-close" class="gift-toast-close" type="button" aria-label="Đóng thông báo quà">
+      ✕
+    </button>
+  </div>
+
+  <!-- Responsive HUD Group: on desktop uses display:contents; on mobile stacks wrapped buttons neatly above music dock -->
+  <div class="hud-bottom-group">
+    <aside class="scene-controls" aria-label="Điều khiển hiệu ứng Giáng Sinh">
+      <button
+        id="theme-btn"
+        class="icon-pill"
+        type="button"
+        title="Đổi tông màu đèn Giáng Sinh"
+      >
+        <span class="pill-dot" id="theme-dot"></span>
+        <span id="theme-label">Noel ấm</span>
+      </button>
+
+      <button
+        id="santa-btn"
+        class="icon-pill"
+        type="button"
+        title="Gọi Ông Già Noel & đàn tuần lộc bay gần hơn"
+      >
+        <span aria-hidden="true">🦌</span>
+        <span>Ông Già Noel</span>
+      </button>
+
+      <button
+        id="snow-btn"
+        class="icon-pill"
+        type="button"
+        title="Thay đổi mật độ tuyết rơi"
+      >
+        <span aria-hidden="true">❄</span>
+        <span id="snow-label">Tuyết nhẹ</span>
+      </button>
+
+      <button
+        id="sparkle-btn"
+        class="icon-pill"
+        type="button"
+        title="Thả điều ước lấp lánh lên ngọn cây thông"
+      >
+        <span aria-hidden="true">✦</span>
+        <span>Điều ước</span>
+      </button>
+
+      <button
+        id="firework-btn"
+        class="icon-pill"
+        type="button"
+        title="Bắn pháo hoa Giáng Sinh trên bầu trời đêm"
+      >
+        <span aria-hidden="true">🎆</span>
+        <span>Pháo hoa</span>
+      </button>
+
+      <button
+        id="gift-btn"
+        class="icon-pill"
+        type="button"
+        title="Mở hộp quà bí mật dưới gốc cây thông"
+      >
+        <span aria-hidden="true">🎁</span>
+        <span>Mở quà</span>
+      </button>
+
+      <button
+        id="camera-btn"
+        class="icon-pill"
+        type="button"
+        title="Đổi góc quay: Toàn cảnh / Bay cùng Ông Già Noel / Cận cảnh"
+      >
+        <span aria-hidden="true">🎥</span>
+        <span id="camera-label">Toàn cảnh</span>
+      </button>
+
+      <button
+        id="card-btn"
+        class="icon-pill"
+        type="button"
+        title="Mở lời chúc Giáng Sinh"
+      >
+        <span aria-hidden="true">✉</span>
+        <span>Lời chúc</span>
+      </button>
+    </aside>
+
+    <!-- Compact Festive Glassmorphism Music Player -->
+    <section class="music-dock" aria-label="Trình phát nhạc Giáng Sinh">
+      <div class="player-main">
+        <button
+          id="play-btn"
+          class="play-btn"
+          type="button"
+          aria-label="Phát hoặc tạm dừng nhạc"
+        >
+          <svg id="icon-play" viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+            <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.1-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/>
+          </svg>
+          <svg id="icon-pause" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" hidden>
+            <rect x="6" y="4.5" width="4.5" height="15" rx="1.2"/>
+            <rect x="13.5" y="4.5" width="4.5" height="15" rx="1.2"/>
+          </svg>
+        </button>
+
+        <div class="track-meta">
+          <div class="track-title-row">
+            <span id="track-title" class="track-title">chờ chút...</span>
+            <span class="eq-bars" id="eq-bars" aria-hidden="true">
+              <i></i><i></i><i></i>
+            </span>
+          </div>
+          <div id="track-artist" class="track-artist">CONGB · Track Video</div>
+        </div>
+
+        <div class="player-actions">
+          <button
+            id="switch-track-btn"
+            class="mini-btn"
+            type="button"
+            title="Chuyển phiên bản bài hát / hộp nhạc Noel"
+          >
+            Đổi bản
+          </button>
+
+          <label class="mini-btn file-btn" title="Chọn file nhạc MP3/WAV từ máy">
+            <span>MP3</span>
+            <input id="local-audio-input" type="file" accept="audio/*" hidden />
+          </label>
+
+          <button
+            id="yt-toggle-btn"
+            class="mini-btn"
+            type="button"
+            title="Hiện hoặc ẩn khung video YouTube"
+            aria-expanded="false"
+          >
+            Video
+          </button>
+        </div>
+      </div>
+
+      <div class="player-sub">
+        <div class="volume-wrap">
+          <span class="vol-icon" aria-hidden="true">♪</span>
+          <input
+            id="volume-slider"
+            type="range"
+            min="0"
+            max="100"
+            value="75"
+            aria-label="Âm lượng"
+          />
+        </div>
+        <span id="player-status" class="player-status">Sẵn sàng phát nhạc</span>
+      </div>
+
+      <!-- Collapsible YouTube Player Container -->
+      <div id="yt-drawer" class="yt-drawer">
+        <div class="yt-frame-wrap">
+          <div id="yt-player"></div>
+        </div>
+        <div class="yt-drawer-footer">
+          <a
+            id="yt-external-link"
+            href="https://www.youtube.com/watch?v=aiC_D5WJjGg"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Mở trên YouTube ↗
+          </a>
+          <span class="yt-note">Tạm dùng "chờ chút..." (sửa dễ trong main.js)</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Subtle interaction hint (laptop) -->
+  <div id="drag-hint" class="drag-hint">
+    Kéo để xoay 360° · Cuộn để thu phóng · Chạm cây thông để gửi điều ước
+  </div>
+
+  <!-- Christmas Greeting Card Modal -->
+  <div id="card-modal" class="modal-backdrop" hidden>
+    <div class="greeting-card" role="dialog" aria-modal="true" aria-labelledby="card-heading">
+      <button id="close-card-btn" class="close-btn" type="button" aria-label="Đóng lời chúc">
+        ✕
+      </button>
+      <div class="card-ribbon" aria-hidden="true">❄ ✦ MERRY CHRISTMAS ✦ ❄</div>
+      <h2 id="card-heading" class="card-title">Chúc Bạn Một Đêm Giáng Sinh Thật Ấm Áp</h2>
+      <p id="card-body" class="card-body">
+        Giữa ánh đèn lung linh của đêm Noel, chúc bạn luôn ngập tràn niềm vui, bình an
+        và những cái ôm thật ấm áp bên người thương. Mong ông già Noel ghé thăm và
+        mang đến thật nhiều điều kỳ diệu cho mùa đông năm nay!
+      </p>
+      <p class="card-lyric">
+        “Vẫn gần em thôi, dù xa cách khung trời…”
+      </p>
+      <div class="card-footer">
+        <button id="send-wish-btn" class="btn-primary btn-sm" type="button">
+          Thả điều ước &amp; pháo hoa ✦
+        </button>
+        <button id="next-card-wish-btn" class="btn-outline btn-sm" type="button">
+          Lời chúc khác ↻
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden HTML5 audio element for local MP3 override -->
+  <audio id="local-audio" loop crossorigin="anonymous"></audio>
+
+  <!-- Three.js classic build (works on both localhost/hosting and file://) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <!-- YouTube IFrame API -->
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <!-- Main Scene & Music Logic -->
+  <script src="main.js"></script>
+</body>
+</html>
