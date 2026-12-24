@@ -361,17 +361,15 @@ body {
   padding: 8px 14px;
   border-radius: 999px;
   border: 1px solid var(--glass-border);
-  background: var(--glass-bg);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(38, 10, 19, 0.84);
   color: var(--text-main);
   font-family: inherit;
   font-size: 0.8rem;
   font-weight: 400;
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: 0 8px 24px rgba(10, 2, 5, 0.36);
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  box-shadow: 0 6px 18px rgba(10, 2, 5, 0.36);
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
 }
 
 .icon-pill:hover,
@@ -419,12 +417,12 @@ body {
   border-radius: 22px;
   background: linear-gradient(
     145deg,
-    rgba(46, 11, 21, 0.78),
-    rgba(22, 8, 15, 0.82)
+    rgba(48, 12, 22, 0.88),
+    rgba(22, 8, 15, 0.92)
   );
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   box-shadow:
     var(--shadow-festive),
     inset 0 1px 0 rgba(255, 232, 178, 0.14);
@@ -618,19 +616,22 @@ body {
   text-overflow: ellipsis;
 }
 
-/* YouTube Drawer (stays mounted so audio continues when collapsed) */
+/* YouTube Drawer: khi ẩn vẫn giữ kích thước thật ở ngoài khung nhìn để trình duyệt KHÔNG chặn phát nhạc YouTube */
 .yt-drawer {
-  margin-top: 0;
-  max-height: 0;
-  opacity: 0;
-  overflow: hidden;
+  position: fixed;
+  left: -9999px;
+  bottom: 0;
+  width: 240px;
+  opacity: 0.01;
   pointer-events: none;
-  transition: max-height 0.35s ease, opacity 0.3s ease, margin-top 0.35s ease;
 }
 
 .yt-drawer.open {
+  position: static;
+  left: auto;
+  bottom: auto;
+  width: 100%;
   margin-top: 10px;
-  max-height: 240px;
   opacity: 1;
   pointer-events: auto;
 }

@@ -6,9 +6,16 @@
 
 /**
  * DANH SÁCH BÀI HÁT MẶC ĐỊNH
- * Sửa youtubeId tại đây để đổi bài hát mặc định, hoặc nhấn nút "MP3" trên trang.
+ * - Bài mặc định (#0): ./music.mp3 (đẩy sẵn lên Git/Vercel — nghe ngay, cực mượt trên mọi thiết bị!)
+ * - Bạn có thể ghi đè file music.mp3 bằng bất kỳ bài hát MP3 nào khác, hoặc bấm "Đổi bản" để nghe YouTube / Hộp nhạc.
  */
 const PLAYLIST = [
+  {
+    type: "repo-mp3",
+    url: "./music.mp3?v=2",
+    title: "Jingle Bells",
+    artist: "Kevin MacLeod · Nhạc Noel mặc định",
+  },
   {
     type: "youtube",
     youtubeId: "aiC_D5WJjGg",
@@ -22,15 +29,9 @@ const PLAYLIST = [
     artist: "CONGB ft. buitruonglinh",
   },
   {
-    type: "youtube",
-    youtubeId: "GczyPW3vbrc",
-    title: "chờ chút... (Visualizer)",
-    artist: "CONGB · Tinh Hà Say Hi",
-  },
-  {
     type: "musicbox",
-    title: "Hộp nhạc Giáng Sinh",
-    artist: "We Wish You a Merry Christmas (Offline)",
+    title: "Hòa âm Giáng Sinh",
+    artist: "Jingle Bells & We Wish You (Offline)",
   },
 ];
 
@@ -109,19 +110,18 @@ const camera = new THREE.PerspectiveCamera(
 );
 
 const renderer = new THREE.WebGLRenderer({
-  antialias: true,
+  antialias: !isSmallDevice,
   alpha: false,
   powerPreference: "high-performance",
 });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(
-  Math.min(window.devicePixelRatio || 1, isSmallDevice ? 1.75 : 2)
+  Math.min(window.devicePixelRatio || 1, isSmallDevice ? 1.35 : 1.5)
 );
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.18;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = false;
 container.appendChild(renderer.domElement);
 
 // Hàm độ cao mặt tuyết thống nhất (giúp mọi vật thể đặt chuẩn xác trên mặt đất)
@@ -489,41 +489,27 @@ function createStarfield() {
 }
 const starfield = createStarfield();
 
-// Rich Festive Lighting (Cozy Christmas night contrast + warm golden lights)
-const hemiLight = new THREE.HemisphereLight(0xffd2a8, 0x180910, 0.45);
+// Rich Festive Lighting (Optimized to 2 PointLights + Hemisphere + Directional for 60 FPS!)
+const hemiLight = new THREE.HemisphereLight(0xffd2a8, 0x1a0a12, 0.56);
 scene.add(hemiLight);
 
-const moonDirLight = new THREE.DirectionalLight(0xffdfb8, 0.72);
+const moonDirLight = new THREE.DirectionalLight(0xffdfb8, 0.78);
 moonDirLight.position.set(12, 20, -14);
-moonDirLight.castShadow = true;
-const shadowRes = isSmallDevice ? 512 : 1024;
-moonDirLight.shadow.mapSize.set(shadowRes, shadowRes);
-moonDirLight.shadow.camera.near = 2;
-moonDirLight.shadow.camera.far = 52;
-moonDirLight.shadow.camera.left = -15;
-moonDirLight.shadow.camera.right = 15;
-moonDirLight.shadow.camera.top = 15;
-moonDirLight.shadow.camera.bottom = -12;
-moonDirLight.shadow.bias = -0.0005;
 scene.add(moonDirLight);
 
-const warmTreeFill = new THREE.PointLight(LIGHT_THEMES[0].treeLight, 2.35, 25, 1.5);
-warmTreeFill.position.set(0, 4.5, 3.2);
+const warmTreeFill = new THREE.PointLight(LIGHT_THEMES[0].treeLight, 2.55, 28, 1.45);
+warmTreeFill.position.set(0, 4.2, 3.0);
 scene.add(warmTreeFill);
 
-const starPointLight = new THREE.PointLight(LIGHT_THEMES[0].starGlow, 2.8, 20, 1.55);
+const starPointLight = new THREE.PointLight(LIGHT_THEMES[0].starGlow, 2.8, 22, 1.5);
 starPointLight.position.set(0, 9.0, 0);
 scene.add(starPointLight);
-
-const baseWarmLight = new THREE.PointLight(0xff963d, 1.9, 16, 1.7);
-baseWarmLight.position.set(0, 1.5, 0);
-scene.add(baseWarmLight);
 
 /* ============================================================================
    4. SNOWY PLAZA, SNOWMAN, VINTAGE LAMP POSTS & COZY CABINS
    ============================================================================ */
 function createSnowGround() {
-  const geo = new THREE.CircleGeometry(54, 72);
+  const geo = new THREE.CircleGeometry(54, 56);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -535,13 +521,8 @@ function createSnowGround() {
 
   const ground = new THREE.Mesh(
     geo,
-    new THREE.MeshStandardMaterial({
-      color: 0xd9d0ca,
-      roughness: 0.9,
-      metalness: 0.02,
-    })
+    new THREE.MeshLambertMaterial({ color: 0xd9d0ca })
   );
-  ground.receiveShadow = true;
   scene.add(ground);
 
   // Warm golden reflection pool under the tree
@@ -587,7 +568,7 @@ function createSnowGround() {
     )
   );
 
-  // Background snow-dusted pine forest ring
+  // Background snow-dusted pine forest ring (batched into 3 InstancedMeshes = 3 draw calls!)
   const cabinClearancePts = [
     [-10.5, -9.5],
     [11.2, -8.2],
@@ -596,28 +577,37 @@ function createSnowGround() {
     [12.6, 2.2],
     [-9.5, 10.4],
   ];
-  const bgPineMat = new THREE.MeshStandardMaterial({ color: 0x0e2d20, roughness: 0.92 });
-  const bgSnowMat = new THREE.MeshStandardMaterial({ color: 0xebe5e0, roughness: 0.85 });
+  const pineData = [];
   for (let i = 0; i < 34; i++) {
     const angle = (i / 34) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
     const radius = 17.5 + Math.random() * 17;
     const x = Math.cos(angle) * radius;
     const z = Math.sin(angle) * radius;
-    // Leave clean open space around all 6 village cottages
     const tooClose = cabinClearancePts.some(([cx, cz]) => Math.hypot(x - cx, z - cz) < 4.8);
     if (tooClose) continue;
-    const s = 0.75 + Math.random() * 1.15;
-    const pine = new THREE.Group();
-    const t1 = new THREE.Mesh(new THREE.ConeGeometry(1.45 * s, 3.5 * s, 7), bgPineMat);
-    t1.position.y = 1.65 * s;
-    const t2 = new THREE.Mesh(new THREE.ConeGeometry(1.05 * s, 2.7 * s, 7), bgPineMat);
-    t2.position.y = 3.4 * s;
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.56 * s, 1.35 * s, 7), bgSnowMat);
-    cap.position.y = 4.35 * s;
-    pine.add(t1, t2, cap);
-    pine.position.set(x, getGroundHeight(x, z) - 0.1, z);
-    scene.add(pine);
+    pineData.push({ x, y: getGroundHeight(x, z) - 0.1, z, s: 0.75 + Math.random() * 1.15 });
   }
+  const bgPineMat = new THREE.MeshLambertMaterial({ color: 0x0e2d20 });
+  const bgSnowMat = new THREE.MeshLambertMaterial({ color: 0xebe5e0 });
+  const instT1 = new THREE.InstancedMesh(new THREE.ConeGeometry(1.45, 3.5, 7), bgPineMat, pineData.length);
+  const instT2 = new THREE.InstancedMesh(new THREE.ConeGeometry(1.05, 2.7, 7), bgPineMat, pineData.length);
+  const instCap = new THREE.InstancedMesh(new THREE.ConeGeometry(0.56, 1.35, 7), bgSnowMat, pineData.length);
+  const dummy = new THREE.Object3D();
+  pineData.forEach((p, idx) => {
+    dummy.scale.setScalar(p.s);
+    dummy.position.set(p.x, p.y + 1.65 * p.s, p.z);
+    dummy.updateMatrix();
+    instT1.setMatrixAt(idx, dummy.matrix);
+
+    dummy.position.set(p.x, p.y + 3.4 * p.s, p.z);
+    dummy.updateMatrix();
+    instT2.setMatrixAt(idx, dummy.matrix);
+
+    dummy.position.set(p.x, p.y + 4.35 * p.s, p.z);
+    dummy.updateMatrix();
+    instCap.setMatrixAt(idx, dummy.matrix);
+  });
+  scene.add(instT1, instT2, instCap);
 
   return poolMat;
 }
@@ -888,13 +878,10 @@ function createLampPost(x, z, rotY) {
     })
   );
   halo.position.y = 4.16;
-  halo.scale.set(2.5, 2.5, 1);
+  halo.scale.set(2.8, 2.8, 1);
   lampHalos.push(halo);
 
-  const light = new THREE.PointLight(0xffb55a, 1.45, 11, 1.8);
-  light.position.y = 4.1;
-
-  group.add(plinth, pole, cross, lanternBase, glass, roof, snowCap, finial, wreath, halo, light);
+  group.add(plinth, pole, cross, lanternBase, glass, roof, snowCap, finial, wreath, halo);
   group.position.set(x, getGroundHeight(x, z) - 0.05, z);
   group.rotation.y = rotY;
   scene.add(group);
@@ -1204,43 +1191,86 @@ function createSnowyBench(x, z, rotY) {
 }
 createSnowyBench(-2.35, -4.65, 0.42);
 
-// Hàm tạo nhân vật 3D mặc đồ mùa đông dễ thương (có khớp đầu, tay, chân để hoạt ảnh sinh động)
+// Bộ hình học & vật liệu dùng chung cho tất cả 21 nhân vật (tối ưu cực mạnh bộ nhớ & tốc độ render!)
+const PERSON_SHARED = {
+  thighGeo: new THREE.CylinderGeometry(0.068, 0.06, 0.42, 7),
+  bootGeo: new THREE.BoxGeometry(0.13, 0.14, 0.21),
+  bootFurGeo: new THREE.CylinderGeometry(0.075, 0.075, 0.05, 7),
+  coatNormalGeo: new THREE.CylinderGeometry(0.165, 0.23, 0.68, 10),
+  coatFlaredGeo: new THREE.CylinderGeometry(0.165, 0.31, 0.68, 10),
+  hemNormalGeo: new THREE.TorusGeometry(0.22, 0.042, 6, 14),
+  hemFlaredGeo: new THREE.TorusGeometry(0.3, 0.042, 6, 14),
+  btnGeo: new THREE.SphereGeometry(0.022, 5, 5),
+  scarfRingGeo: new THREE.TorusGeometry(0.16, 0.052, 6, 12),
+  scarfEndGeo: new THREE.BoxGeometry(0.09, 0.28, 0.036),
+  headGeo: new THREE.SphereGeometry(0.19, 10, 8),
+  eyeGeo: new THREE.SphereGeometry(0.023, 5, 5),
+  cheekGeo: new THREE.SphereGeometry(0.03, 5, 5),
+  hairBackGeo: new THREE.SphereGeometry(0.195, 9, 8),
+  hairLockGeo: new THREE.CylinderGeometry(0.045, 0.038, 0.24, 6),
+  hatCuffGeo: new THREE.TorusGeometry(0.18, 0.045, 6, 12),
+  beanieDomeGeo: new THREE.SphereGeometry(0.185, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.6),
+  pomGeo: new THREE.SphereGeometry(0.06, 7, 6),
+  santaConeGeo: new THREE.ConeGeometry(0.175, 0.38, 10),
+  earBandGeo: new THREE.TorusGeometry(0.2, 0.022, 6, 12, Math.PI),
+  earPadGeo: new THREE.SphereGeometry(0.068, 6, 6),
+  beretGeo: new THREE.SphereGeometry(0.185, 9, 7),
+  sleeveGeo: new THREE.CylinderGeometry(0.058, 0.052, 0.4, 7),
+  armCuffGeo: new THREE.TorusGeometry(0.052, 0.02, 5, 10),
+  mittenGeo: new THREE.SphereGeometry(0.062, 6, 6),
+  mugGeo: new THREE.CylinderGeometry(0.052, 0.045, 0.11, 8),
+  foamGeo: new THREE.CylinderGeometry(0.046, 0.046, 0.02, 8),
+  lanGeo: new THREE.CylinderGeometry(0.075, 0.065, 0.17, 6),
+  furMat: new THREE.MeshLambertMaterial({ color: 0xfbf5ec }),
+  skinMat: new THREE.MeshLambertMaterial({ color: 0xffd2b8 }),
+  bootMat: new THREE.MeshLambertMaterial({ color: 0x321f16 }),
+  eyeMat: new THREE.MeshBasicMaterial({ color: 0x161214 }),
+  cheekMat: new THREE.MeshLambertMaterial({ color: 0xf48b94 }),
+  mugMat: new THREE.MeshLambertMaterial({ color: 0xd92b3f }),
+  lanMat: new THREE.MeshBasicMaterial({ color: 0xffe49e }),
+  lanHaloMat: new THREE.SpriteMaterial({
+    map: softGoldGlowTex,
+    color: 0xffc864,
+    transparent: true,
+    opacity: 0.82,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  }),
+};
+
+// Hàm tạo nhân vật 3D mặc đồ mùa đông dễ thương (tối ưu MeshLambertMaterial + Shared Geometry)
 function createWinterPerson(opts) {
   const {
     coatColor = 0xb82438,
     scarfColor = 0xf5cd79,
     hatColor = 0x264653,
-    hatType = "beanie", // 'beanie' | 'santa' | 'earmuffs' | 'beret'
+    hatType = "beanie",
     hairColor = 0x2b1b15,
     pantsColor = 0x242632,
     mittenColor = 0xd93848,
     flaredCoat = false,
     furTrim = false,
     scale = 1.0,
-    prop = null, // 'cocoa' | 'lantern' | null
+    prop = null,
   } = opts;
 
+  const S = PERSON_SHARED;
   const root = new THREE.Group();
-  const coatMat = new THREE.MeshStandardMaterial({ color: coatColor, roughness: 0.72 });
-  const scarfMat = new THREE.MeshStandardMaterial({ color: scarfColor, roughness: 0.78 });
-  const hatMat = new THREE.MeshStandardMaterial({ color: hatColor, roughness: 0.74 });
-  const furMat = new THREE.MeshStandardMaterial({ color: 0xfbf5ec, roughness: 0.85 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd2b8, roughness: 0.68 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.82 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.84 });
-  const bootMat = new THREE.MeshStandardMaterial({ color: 0x321f16, roughness: 0.72 });
-  const mittenMat = new THREE.MeshStandardMaterial({ color: mittenColor, roughness: 0.75 });
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x161214 });
+  const coatMat = new THREE.MeshLambertMaterial({ color: coatColor });
+  const scarfMat = new THREE.MeshLambertMaterial({ color: scarfColor });
+  const hatMat = new THREE.MeshLambertMaterial({ color: hatColor });
+  const hairMat = new THREE.MeshLambertMaterial({ color: hairColor });
+  const pantsMat = new THREE.MeshLambertMaterial({ color: pantsColor });
+  const mittenMat = new THREE.MeshLambertMaterial({ color: mittenColor });
 
-  // Legs + boots (articulated at hip)
   function makeLeg(sideX) {
     const pivot = new THREE.Group();
     pivot.position.set(sideX, 0.54, 0);
-    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.06, 0.42, 8), pantsMat);
+    const thigh = new THREE.Mesh(S.thighGeo, pantsMat);
     thigh.position.y = -0.2;
-    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.14, 0.21), bootMat);
+    const boot = new THREE.Mesh(S.bootGeo, S.bootMat);
     boot.position.set(0, -0.46, 0.04);
-    const bootFur = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.05, 8), furMat);
+    const bootFur = new THREE.Mesh(S.bootFurGeo, S.furMat);
     bootFur.position.y = -0.37;
     pivot.add(thigh, boot, bootFur);
     return pivot;
@@ -1249,109 +1279,89 @@ function createWinterPerson(opts) {
   const legR = makeLeg(0.1);
   root.add(legL, legR);
 
-  // Body / Winter Coat
   const bodyGroup = new THREE.Group();
-  const coatBottomR = flaredCoat ? 0.31 : 0.23;
-  const coat = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.165, coatBottomR, 0.68, 12),
-    coatMat
-  );
+  const coat = new THREE.Mesh(flaredCoat ? S.coatFlaredGeo : S.coatNormalGeo, coatMat);
   coat.position.y = 0.78;
-  coat.castShadow = true;
   bodyGroup.add(coat);
 
   if (furTrim) {
-    const hem = new THREE.Mesh(
-      new THREE.TorusGeometry(coatBottomR - 0.01, 0.042, 8, 18),
-      furMat
-    );
+    const hem = new THREE.Mesh(flaredCoat ? S.hemFlaredGeo : S.hemNormalGeo, S.furMat);
     hem.rotation.x = Math.PI / 2;
     hem.position.y = 0.46;
     bodyGroup.add(hem);
   }
 
-  // Little coat buttons
   [0.92, 0.78, 0.64].forEach((by) => {
-    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), furMat);
+    const btn = new THREE.Mesh(S.btnGeo, S.furMat);
     btn.position.set(0, by, 0.2 + (0.92 - by) * 0.14);
     bodyGroup.add(btn);
   });
 
-  // Cozy knitted scarf around neck + short end
-  const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.052, 8, 16), scarfMat);
+  const scarfRing = new THREE.Mesh(S.scarfRingGeo, scarfMat);
   scarfRing.rotation.x = Math.PI / 2;
   scarfRing.position.y = 1.11;
-  const scarfEnd = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.28, 0.036), scarfMat);
+  const scarfEnd = new THREE.Mesh(S.scarfEndGeo, scarfMat);
   scarfEnd.position.set(0.09, 0.96, 0.17);
   scarfEnd.rotation.z = 0.16;
   bodyGroup.add(scarfRing, scarfEnd);
 
-  // Articulated Head + Hair + Winter Hat
   const headGroup = new THREE.Group();
   headGroup.position.set(0, 1.28, 0);
+  headGroup.add(new THREE.Mesh(S.headGeo, S.skinMat));
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 12), skinMat);
-  head.castShadow = true;
-  headGroup.add(head);
-
-  // Eyes & rosy winter cheeks
-  const cheekMat = new THREE.MeshStandardMaterial({ color: 0xf48b94, roughness: 0.7 });
   [-1, 1].forEach((s) => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.023, 7, 7), eyeMat);
+    const eye = new THREE.Mesh(S.eyeGeo, S.eyeMat);
     eye.position.set(s * 0.068, 0.02, 0.168);
-    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.03, 7, 7), cheekMat);
+    const cheek = new THREE.Mesh(S.cheekGeo, S.cheekMat);
     cheek.scale.set(1.2, 0.7, 0.5);
     cheek.position.set(s * 0.11, -0.03, 0.145);
     headGroup.add(eye, cheek);
   });
 
-  // Hair cap at back of head
-  const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.195, 12, 10), hairMat);
+  const hairBack = new THREE.Mesh(S.hairBackGeo, hairMat);
   hairBack.position.set(0, 0.01, -0.04);
   headGroup.add(hairBack);
   if (flaredCoat) {
-    // Cute side locks for girl figures
     [-0.14, 0.14].forEach((hx) => {
-      const lock = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.038, 0.24, 8), hairMat);
+      const lock = new THREE.Mesh(S.hairLockGeo, hairMat);
       lock.position.set(hx, -0.1, -0.03);
       headGroup.add(lock);
     });
   }
 
-  // Winter Hats
   if (hatType === "beanie") {
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.045, 8, 16), furMat);
+    const cuff = new THREE.Mesh(S.hatCuffGeo, S.furMat);
     cuff.rotation.x = Math.PI / 2;
     cuff.position.y = 0.11;
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.185, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), hatMat);
+    const dome = new THREE.Mesh(S.beanieDomeGeo, hatMat);
     dome.position.y = 0.1;
-    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.062, 8, 8), furMat);
+    const pom = new THREE.Mesh(S.pomGeo, S.furMat);
     pom.position.y = 0.31;
     headGroup.add(cuff, dome, pom);
   } else if (hatType === "santa") {
-    const brim = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.045, 8, 16), furMat);
+    const brim = new THREE.Mesh(S.hatCuffGeo, S.furMat);
     brim.rotation.x = Math.PI / 2;
     brim.position.y = 0.11;
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.175, 0.38, 12), hatMat);
+    const cone = new THREE.Mesh(S.santaConeGeo, hatMat);
     cone.position.set(0, 0.27, -0.06);
     cone.rotation.x = -0.35;
-    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), furMat);
+    const pom = new THREE.Mesh(S.pomGeo, S.furMat);
     pom.position.set(0, 0.44, -0.14);
     headGroup.add(brim, cone, pom);
   } else if (hatType === "earmuffs") {
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.022, 8, 16, Math.PI), hatMat);
+    const band = new THREE.Mesh(S.earBandGeo, hatMat);
     band.position.y = 0.03;
-    const padL = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 8), furMat);
+    const padL = new THREE.Mesh(S.earPadGeo, S.furMat);
     padL.position.set(-0.2, 0.01, 0);
-    const padR = padL.clone();
-    padR.position.x = 0.2;
-    const beret = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), hatMat);
+    const padR = new THREE.Mesh(S.earPadGeo, S.furMat);
+    padR.position.set(0.2, 0.01, 0);
+    const beret = new THREE.Mesh(S.beretGeo, hatMat);
     beret.scale.set(1.12, 0.42, 1.12);
     beret.position.set(-0.02, 0.18, -0.02);
     beret.rotation.z = 0.18;
     headGroup.add(band, padL, padR, beret);
   } else {
-    const beret = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 8), hatMat);
+    const beret = new THREE.Mesh(S.beretGeo, hatMat);
     beret.scale.set(1.15, 0.45, 1.15);
     beret.position.set(0.03, 0.18, -0.02);
     beret.rotation.z = -0.22;
@@ -1359,16 +1369,15 @@ function createWinterPerson(opts) {
   }
   bodyGroup.add(headGroup);
 
-  // Articulated Arms + Mittens
   function makeArm(sideX) {
     const pivot = new THREE.Group();
     pivot.position.set(sideX, 1.03, 0);
-    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.052, 0.4, 8), coatMat);
+    const sleeve = new THREE.Mesh(S.sleeveGeo, coatMat);
     sleeve.position.y = -0.18;
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.02, 6, 12), furMat);
+    const cuff = new THREE.Mesh(S.armCuffGeo, S.furMat);
     cuff.rotation.x = Math.PI / 2;
     cuff.position.y = -0.36;
-    const mitten = new THREE.Mesh(new THREE.SphereGeometry(0.062, 8, 8), mittenMat);
+    const mitten = new THREE.Mesh(S.mittenGeo, mittenMat);
     mitten.position.y = -0.42;
     pivot.add(sleeve, cuff, mitten);
     return pivot;
@@ -1377,32 +1386,16 @@ function createWinterPerson(opts) {
   const armR = makeArm(0.23);
   bodyGroup.add(armL, armR);
 
-  // Optional cozy hand props
   if (prop === "cocoa") {
-    const mug = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.052, 0.045, 0.11, 10),
-      new THREE.MeshStandardMaterial({ color: 0xd92b3f, roughness: 0.35 })
-    );
+    const mug = new THREE.Mesh(S.mugGeo, S.mugMat);
     mug.position.set(0, -0.45, 0.06);
-    const foam = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.02, 10), furMat);
+    const foam = new THREE.Mesh(S.foamGeo, S.furMat);
     foam.position.set(0, -0.39, 0.06);
     armR.add(mug, foam);
   } else if (prop === "lantern") {
-    const lanFrame = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.075, 0.065, 0.17, 6),
-      new THREE.MeshBasicMaterial({ color: 0xffe49e })
-    );
+    const lanFrame = new THREE.Mesh(S.lanGeo, S.lanMat);
     lanFrame.position.set(0, -0.54, 0.06);
-    const lanHalo = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: softGoldGlowTex,
-        color: 0xffc864,
-        transparent: true,
-        opacity: 0.82,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-    );
+    const lanHalo = new THREE.Sprite(S.lanHaloMat);
     lanHalo.scale.set(0.9, 0.9, 1);
     lanFrame.add(lanHalo);
     armL.add(lanFrame);
@@ -1930,39 +1923,43 @@ const TRAIN_RADIUS = 3.58;
 const trainGroup = new THREE.Group();
 scene.add(trainGroup);
 
-// 1. Đường ray gỗ & 2 thanh ray kim loại chạy tròn quanh gốc cây
+// 1. Đường ray gỗ (InstancedMesh = 1 draw call!) & 2 thanh ray kim loại
 function createTrainTrack() {
-  const tieMat = new THREE.MeshStandardMaterial({ color: 0x4a2c1a, roughness: 0.9 });
+  const tieMat = new THREE.MeshLambertMaterial({ color: 0x4a2c1a });
   const railMat = new THREE.MeshStandardMaterial({
     color: 0xc9b48a,
-    metalness: 0.78,
-    roughness: 0.28,
+    metalness: 0.72,
+    roughness: 0.32,
   });
 
   const tieCount = 52;
-  const tieGeo = new THREE.BoxGeometry(0.56, 0.036, 0.1);
+  const tieInst = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.56, 0.036, 0.1),
+    tieMat,
+    tieCount
+  );
+  const dummy = new THREE.Object3D();
   for (let i = 0; i < tieCount; i++) {
     const a = (i / tieCount) * Math.PI * 2;
     const x = Math.cos(a) * TRAIN_RADIUS;
     const z = Math.sin(a) * TRAIN_RADIUS;
-    const tie = new THREE.Mesh(tieGeo, tieMat);
-    tie.position.set(x, getGroundHeight(x, z) + 0.025, z);
-    tie.rotation.y = -a;
-    tie.receiveShadow = true;
-    trainGroup.add(tie);
+    dummy.position.set(x, getGroundHeight(x, z) + 0.025, z);
+    dummy.rotation.set(0, -a, 0);
+    dummy.updateMatrix();
+    tieInst.setMatrixAt(i, dummy.matrix);
   }
+  trainGroup.add(tieInst);
 
-  // Inner and outer metal rails following exact snow contour
   [TRAIN_RADIUS - 0.18, TRAIN_RADIUS + 0.18].forEach((r) => {
     const pts = [];
-    for (let i = 0; i < 72; i++) {
-      const a = (i / 72) * Math.PI * 2;
+    for (let i = 0; i < 64; i++) {
+      const a = (i / 64) * Math.PI * 2;
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
       pts.push(new THREE.Vector3(x, getGroundHeight(x, z) + 0.055, z));
     }
     const curve = new THREE.CatmullRomCurve3(pts, true);
-    trainGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 96, 0.02, 6, true), railMat));
+    trainGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 72, 0.02, 5, true), railMat));
   });
 }
 createTrainTrack();
@@ -2187,41 +2184,17 @@ buildChristmasTrain();
 let trainAngle = 0.8;
 const tempTrainChimneyPos = new THREE.Vector3();
 
-// --- D. DÂY ĐÈN CHỢ NOEL CHÂU ÂU & HÀNG RÀO GỖ PHỦ TUYẾT ---
-const festoonHalos = [];
+// --- D. DÂY ĐÈN CHỢ NOEL CHÂU ÂU (Gộp tất cả bóng đèn vào 1 Points duy nhất = 1 draw call!) ---
+const festoonBulbCoords = [];
+const festoonWireMat = new THREE.MeshBasicMaterial({ color: 0x1a1518 });
 function createFestoonStringLight(startVec, endVec, droop = 0.72, bulbCount = 9) {
   const mid = startVec.clone().lerp(endVec, 0.5);
   mid.y -= droop;
   const curve = new THREE.CatmullRomCurve3([startVec, mid, endVec]);
-  const wire = new THREE.Mesh(
-    new THREE.TubeGeometry(curve, 24, 0.015, 5, false),
-    new THREE.MeshBasicMaterial({ color: 0x1a1518 })
-  );
-  scene.add(wire);
-
-  const bulbGeoLocal = new THREE.SphereGeometry(0.055, 7, 7);
-  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe092 });
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.015, 4, false), festoonWireMat));
   for (let i = 1; i <= bulbCount; i++) {
     const pt = curve.getPoint(i / (bulbCount + 1));
-    const bulb = new THREE.Mesh(bulbGeoLocal, bulbMat);
-    bulb.position.copy(pt);
-    bulb.position.y -= 0.05;
-    scene.add(bulb);
-
-    const halo = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: softGoldGlowTex,
-        color: 0xffc66b,
-        transparent: true,
-        opacity: 0.75,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-    );
-    halo.position.copy(bulb.position);
-    halo.scale.set(0.68, 0.68, 1);
-    scene.add(halo);
-    festoonHalos.push({ sprite: halo, phase: Math.random() * Math.PI * 2 });
+    festoonBulbCoords.push(pt.x, pt.y - 0.05, pt.z);
   }
 }
 
@@ -2261,6 +2234,22 @@ const alpineRightRoofPt = new THREE.Vector3(11.1, getGroundHeight(12.6, 2.2) + 2
 createFestoonStringLight(lamp2Top, stallTopPt, 0.55, 6);
 createFestoonStringLight(stallTopPt, bakeryRoofPt, 0.55, 6);
 createFestoonStringLight(lamp1Top, alpineRightRoofPt, 0.85, 8);
+
+const festoonGeo = new THREE.BufferGeometry();
+festoonGeo.setAttribute(
+  "position",
+  new THREE.Float32BufferAttribute(festoonBulbCoords, 3)
+);
+const festoonPointsMat = new THREE.PointsMaterial({
+  size: 0.62,
+  map: softGoldGlowTex,
+  color: 0xffd578,
+  transparent: true,
+  opacity: 0.92,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+});
+scene.add(new THREE.Points(festoonGeo, festoonPointsMat));
 
 // Hàng rào gỗ thấp phủ tuyết ôm nhẹ phía sau quảng trường
 function createSnowyPlazaFence() {
@@ -2514,7 +2503,7 @@ const swagMat = new THREE.MeshStandardMaterial({
 });
 
 // 5.5 Flowing Luminous Golden Spiral Stardust Ribbon
-const garlandPointsCount = isSmallDevice ? 480 : 720;
+const garlandPointsCount = isSmallDevice ? 320 : 480;
 const garlandPositions = new Float32Array(garlandPointsCount * 3);
 const garlandPhases = new Float32Array(garlandPointsCount);
 const garlandTurns = 5.6;
@@ -2543,41 +2532,51 @@ const garlandMat = new THREE.PointsMaterial({
 });
 treeGroup.add(new THREE.Points(garlandGeo, garlandMat));
 
-// 5.6 Rich Tree Ornaments: Baubles, Candy Canes, Ribbon Bows, Golden Bells & Fairy Bulbs
-const baubleMeshes = [];
-const bulbObjects = [];
-
-const baubleGeo = new THREE.SphereGeometry(0.15, 16, 14);
-const capGeo = new THREE.CylinderGeometry(0.032, 0.04, 0.05, 8);
+// 5.6 Rich Tree Ornaments: Instanced Baubles, Candy Canes, Bows, Bells & Batched Fairy Bulbs
+const BAUBLE_COUNT = 52;
+const baubleGeo = new THREE.SphereGeometry(0.15, 11, 9);
+const capGeo = new THREE.CylinderGeometry(0.032, 0.04, 0.05, 6);
 const goldMetalMat = new THREE.MeshStandardMaterial({
   color: 0xf4cb6c,
-  metalness: 0.88,
-  roughness: 0.2,
+  metalness: 0.85,
+  roughness: 0.22,
 });
+const baubleInstMat = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  roughness: 0.18,
+  metalness: 0.72,
+  emissive: 0x1c0804,
+  emissiveIntensity: 0.16,
+});
+const baubleInst = new THREE.InstancedMesh(baubleGeo, baubleInstMat, BAUBLE_COUNT);
+const baubleCapInst = new THREE.InstancedMesh(capGeo, goldMetalMat, BAUBLE_COUNT);
+const baubleDummy = new THREE.Object3D();
+const tmpCol = new THREE.Color();
 
-// 52 Metallic Ornament Baubles
-for (let i = 0; i < 52; i++) {
-  const t = (i + 0.45) / 52;
+for (let i = 0; i < BAUBLE_COUNT; i++) {
+  const t = (i + 0.45) / BAUBLE_COUNT;
   const y = 1.32 + t * 6.75;
   const r = treeRadiusAtHeight(y) + 0.06;
   const angle = i * 2.3999632;
+  const sc = 0.82 + Math.random() * 0.4;
+  const bx = Math.cos(angle) * r;
+  const bz = Math.sin(angle) * r;
 
-  const mat = new THREE.MeshStandardMaterial({
-    color: LIGHT_THEMES[0].baubles[i % LIGHT_THEMES[0].baubles.length],
-    roughness: 0.16,
-    metalness: 0.78,
-    emissive: 0x240b05,
-    emissiveIntensity: 0.18,
-  });
-  const bauble = new THREE.Mesh(baubleGeo, mat);
-  bauble.scale.setScalar(0.82 + Math.random() * 0.42);
-  bauble.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
-  const cap = new THREE.Mesh(capGeo, goldMetalMat);
-  cap.position.y = 0.15;
-  bauble.add(cap);
-  treeGroup.add(bauble);
-  baubleMeshes.push({ mesh: bauble, colorIndex: i % 4 });
+  baubleDummy.position.set(bx, y, bz);
+  baubleDummy.scale.setScalar(sc);
+  baubleDummy.updateMatrix();
+  baubleInst.setMatrixAt(i, baubleDummy.matrix);
+
+  tmpCol.setHex(LIGHT_THEMES[0].baubles[i % LIGHT_THEMES[0].baubles.length]);
+  baubleInst.setColorAt(i, tmpCol);
+
+  baubleDummy.position.set(bx, y + 0.15 * sc, bz);
+  baubleDummy.scale.setScalar(sc);
+  baubleDummy.updateMatrix();
+  baubleCapInst.setMatrixAt(i, baubleDummy.matrix);
 }
+baubleInst.instanceColor.needsUpdate = true;
+treeGroup.add(baubleInst, baubleCapInst);
 
 // 16 Hanging Candy Canes on the tree branches
 for (let i = 0; i < 16; i++) {
@@ -2605,8 +2604,8 @@ for (let i = 0; i < 16; i++) {
 }
 
 // 14 Mini Golden Jingle Bells
-const bellConeGeo = new THREE.ConeGeometry(0.1, 0.18, 10, 1, true);
-const clapperGeo = new THREE.SphereGeometry(0.036, 8, 8);
+const bellConeGeo = new THREE.ConeGeometry(0.1, 0.18, 8, 1, true);
+const clapperGeo = new THREE.SphereGeometry(0.036, 6, 6);
 for (let i = 0; i < 14; i++) {
   const t = (i + 0.6) / 14;
   const y = 1.8 + t * 5.6;
@@ -2622,43 +2621,48 @@ for (let i = 0; i < 14; i++) {
   treeGroup.add(bell);
 }
 
-// 104 Twinkling Christmas Fairy Bulbs
-const bulbGeo = new THREE.SphereGeometry(0.06, 10, 10);
-for (let i = 0; i < 104; i++) {
-  const t = (i + 0.25) / 104;
+// 108 Twinkling Christmas Fairy Bulbs batched into 1 SINGLE Points draw call!
+const BULB_COUNT = 108;
+const bulbPositions = new Float32Array(BULB_COUNT * 3);
+const bulbColors = new Float32Array(BULB_COUNT * 3);
+const bulbBaseColors = [];
+const bulbMeta = [];
+
+for (let i = 0; i < BULB_COUNT; i++) {
+  const t = (i + 0.25) / BULB_COUNT;
   const y = 1.24 + t * 7.15;
-  const r = treeRadiusAtHeight(y) + 0.13;
+  const r = treeRadiusAtHeight(y) + 0.15;
   const angle = i * 2.3999632 + 1.15;
-  const colHex = LIGHT_THEMES[0].bulbs[i % LIGHT_THEMES[0].bulbs.length];
-  const mat = new THREE.MeshBasicMaterial({ color: colHex });
-  const bulb = new THREE.Mesh(bulbGeo, mat);
-  bulb.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
-  treeGroup.add(bulb);
+  bulbPositions[i * 3] = Math.cos(angle) * r;
+  bulbPositions[i * 3 + 1] = y;
+  bulbPositions[i * 3 + 2] = Math.sin(angle) * r;
 
-  let halo = null;
-  if (i % 2 === 0) {
-    const haloMat = new THREE.SpriteMaterial({
-      map: whiteGlowTex,
-      color: colHex,
-      transparent: true,
-      opacity: 0.72,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    halo = new THREE.Sprite(haloMat);
-    halo.scale.set(0.58, 0.58, 1);
-    bulb.add(halo);
-  }
+  const baseC = new THREE.Color(LIGHT_THEMES[0].bulbs[i % 4]);
+  bulbBaseColors.push(baseC);
+  bulbColors[i * 3] = baseC.r;
+  bulbColors[i * 3 + 1] = baseC.g;
+  bulbColors[i * 3 + 2] = baseC.b;
 
-  bulbObjects.push({
-    mesh: bulb,
-    mat,
-    halo,
+  bulbMeta.push({
     colorIndex: i % 4,
     phase: Math.random() * Math.PI * 2,
     speed: 2.0 + Math.random() * 2.8,
   });
 }
+
+const fairyGeo = new THREE.BufferGeometry();
+fairyGeo.setAttribute("position", new THREE.BufferAttribute(bulbPositions, 3));
+fairyGeo.setAttribute("color", new THREE.BufferAttribute(bulbColors, 3));
+const fairyMat = new THREE.PointsMaterial({
+  size: 0.62,
+  map: whiteGlowTex,
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.96,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+});
+treeGroup.add(new THREE.Points(fairyGeo, fairyMat));
 
 // 5.7 Radiant 3D Golden Star Topper
 function createStarTopper() {
@@ -3058,11 +3062,9 @@ function buildSantaAndSleigh() {
       depthWrite: false,
     })
   );
-  lanternHalo.scale.set(1.4, 1.4, 1);
+  lanternHalo.scale.set(1.6, 1.6, 1);
   lanternBulb.add(lanternHalo);
-  const sleighLight = new THREE.PointLight(0xffb85c, 1.8, 12, 1.8);
-  sleighLight.position.set(0, 1.2, 0.8);
-  sleigh.add(lanternBulb, sleighLight);
+  sleigh.add(lanternBulb);
 
   // Overflowing Sack of Toys & Mini Gift Boxes in the back of the sleigh!
   const sack = new THREE.Mesh(
@@ -3265,7 +3267,7 @@ let santaAngle = 0.6;
    7. CRYSTAL SNOWFALL & WISH SPARKLE BURST
    ============================================================================ */
 let heavySnow = false;
-const SNOW_COUNT = isSmallDevice ? 950 : 1550;
+const SNOW_COUNT = isSmallDevice ? 760 : 1200;
 const BASE_SNOW_COUNT = Math.floor(SNOW_COUNT * 0.55);
 const snowPositions = new Float32Array(SNOW_COUNT * 3);
 const snowMeta = [];
@@ -3343,9 +3345,7 @@ const FIREWORK_PALETTES = [
   [0xff7b54, 0xffd97d, 0xff4d6d],
 ];
 
-const fireworkFlashLight = new THREE.PointLight(0xffd27a, 0, 32, 1.5);
-fireworkFlashLight.position.set(0, 12, -7);
-scene.add(fireworkFlashLight);
+let fireworkFlashPulse = 0;
 
 function spawnFireworkBurst(originX, originY, originZ, palette, count = 88) {
   const positions = new Float32Array(count * 3);
@@ -3391,9 +3391,7 @@ function spawnFireworkBurst(originX, originY, originZ, palette, count = 88) {
   const points = new THREE.Points(geo, mat);
   scene.add(points);
 
-  fireworkFlashLight.color.setHex(palette[0]);
-  fireworkFlashLight.position.set(originX, originY, originZ);
-  fireworkFlashLight.intensity = 4.2;
+  fireworkFlashPulse = 2.6;
 
   activeFireworks.push({
     points,
@@ -3732,15 +3730,15 @@ function applyTheme(idx) {
   skyUniforms.uAuroraB.value.setHex(theme.auroraB);
   scene.fog.color.setHex(theme.skyHorizon);
 
-  baubleMeshes.forEach(({ mesh, colorIndex }) => {
-    mesh.material.color.setHex(theme.baubles[colorIndex % theme.baubles.length]);
-  });
+  for (let i = 0; i < BAUBLE_COUNT; i++) {
+    tmpCol.setHex(theme.baubles[i % theme.baubles.length]);
+    baubleInst.setColorAt(i, tmpCol);
+  }
+  baubleInst.instanceColor.needsUpdate = true;
 
-  bulbObjects.forEach((b) => {
-    const c = theme.bulbs[b.colorIndex % theme.bulbs.length];
-    b.mat.color.setHex(c);
-    if (b.halo) b.halo.material.color.setHex(c);
-  });
+  for (let i = 0; i < BULB_COUNT; i++) {
+    bulbBaseColors[i].setHex(theme.bulbs[bulbMeta[i].colorIndex % theme.bulbs.length]);
+  }
 
   document.getElementById("theme-label").textContent = theme.name;
   const dot = document.getElementById("theme-dot");
@@ -3904,7 +3902,7 @@ document.getElementById("next-card-wish-btn").addEventListener("click", () => {
 });
 
 /* ============================================================================
-   10. HYBRID MUSIC PLAYER ("chờ chút..." YouTube + Local MP3 + Offline Box)
+   10. HYBRID MUSIC PLAYER (Tự nhận ./music.mp3 trên Vercel + YouTube + Hòa âm Noel)
    ============================================================================ */
 const playBtn = document.getElementById("play-btn");
 const iconPlay = document.getElementById("icon-play");
@@ -3921,16 +3919,15 @@ const localAudioEl = document.getElementById("local-audio");
 const localAudioInput = document.getElementById("local-audio-input");
 
 let currentTrackIdx = 0;
-let mode = "youtube";
+let mode = "repo-mp3"; // 'repo-mp3' | 'youtube' | 'local' | 'musicbox'
 let isPlaying = false;
+let userChoseSilent = false;
 let ytPlayer = null;
 let ytReady = false;
 let pendingYTPlay = false;
+let ytWatchdogTimer = null;
 
 let audioCtx = null;
-let localAnalyser = null;
-let localDataArray = null;
-let localSourceConnected = false;
 
 function ensureAudioCtx() {
   if (!audioCtx) {
@@ -3943,38 +3940,52 @@ function ensureAudioCtx() {
   return audioCtx;
 }
 
+// Hòa âm Giáng Sinh tích hợp sẵn (Jingle Bells + We Wish You a Merry Christmas)
+// Format: [melodyMIDI, beats, optionalBassMIDI]
 const MUSIC_BOX_NOTES = [
-  [62, 1], [67, 1], [67, 0.5], [69, 0.5], [67, 0.5], [66, 0.5],
-  [64, 1], [64, 1], [64, 1], [69, 1], [69, 0.5], [71, 0.5], [69, 0.5], [67, 0.5],
-  [66, 1], [62, 1], [62, 1], [71, 1], [71, 0.5], [72, 0.5], [71, 0.5], [69, 0.5],
-  [67, 1], [64, 1], [62, 0.5], [62, 0.5], [64, 1], [69, 1], [66, 1], [67, 2],
-  [62, 1], [67, 1], [67, 1], [67, 1], [66, 2], [66, 1], [67, 1], [66, 1], [64, 1],
-  [62, 2], [69, 1], [71, 1], [69, 1], [67, 1], [74, 1], [62, 1],
-  [62, 0.5], [62, 0.5], [64, 1], [69, 1], [66, 1], [67, 2.5],
+  // Jingle Bells Chorus (C Major)
+  [64, 1, 48], [64, 1, 0], [64, 2, 55],
+  [64, 1, 48], [64, 1, 0], [64, 2, 55],
+  [64, 1, 48], [67, 1, 0], [60, 1.5, 52], [62, 0.5, 0], [64, 3, 48], [0, 1, 0],
+  [65, 1, 53], [65, 1, 0], [65, 1.5, 57], [65, 0.5, 0],
+  [65, 1, 53], [64, 1, 48], [64, 1, 0], [64, 0.5, 52], [64, 0.5, 0],
+  [64, 1, 50], [62, 1, 0], [62, 1, 55], [64, 1, 0], [62, 2, 50], [67, 2, 55],
+  [64, 1, 48], [64, 1, 0], [64, 2, 55],
+  [64, 1, 48], [64, 1, 0], [64, 2, 55],
+  [64, 1, 48], [67, 1, 0], [60, 1.5, 52], [62, 0.5, 0], [64, 3, 48], [0, 1, 0],
+  [65, 1, 53], [65, 1, 0], [65, 1.5, 57], [65, 0.5, 0],
+  [65, 1, 53], [64, 1, 48], [64, 1, 0], [64, 0.5, 52], [64, 0.5, 0],
+  [67, 1, 55], [67, 1, 0], [65, 1, 53], [62, 1, 50], [60, 3.5, 48], [0, 0.5, 0],
+  // We Wish You a Merry Christmas (G Major)
+  [62, 1, 0], [67, 1, 55], [67, 0.5, 0], [69, 0.5, 0], [67, 0.5, 0], [66, 0.5, 0],
+  [64, 1, 48], [64, 1, 0], [64, 1, 52], [69, 1, 57], [69, 0.5, 0], [71, 0.5, 0], [69, 0.5, 0], [67, 0.5, 0],
+  [66, 1, 50], [62, 1, 0], [62, 1, 54], [71, 1, 59], [71, 0.5, 0], [72, 0.5, 0], [71, 0.5, 0], [69, 0.5, 0],
+  [67, 1, 52], [64, 1, 0], [62, 0.5, 48], [62, 0.5, 0], [64, 1, 48], [69, 1, 50], [66, 1, 54], [67, 3, 55],
 ];
 
 let musicBoxTimer = null;
 let musicBoxStep = 0;
 
-function playCelestaNote(freq, durationSec) {
+function playWarmBellTone(freq, durationSec, volumeScale = 1.0, wave = "sine") {
   const ctx = ensureAudioCtx();
   const now = ctx.currentTime;
-  const vol = (Number(volumeSlider.value) / 100) * 0.22;
+  const vol = (Number(volumeSlider.value) / 100) * 0.36 * volumeScale;
+  if (vol <= 0.0005) return;
 
   const osc1 = ctx.createOscillator();
   const osc2 = ctx.createOscillator();
   const gain = ctx.createGain();
   const overtoneGain = ctx.createGain();
-  overtoneGain.gain.value = 0.18;
+  overtoneGain.gain.value = 0.16;
 
-  osc1.type = "sine";
+  osc1.type = wave;
   osc2.type = "triangle";
   osc1.frequency.setValueAtTime(freq, now);
   osc2.frequency.setValueAtTime(freq * 2, now);
 
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(Math.max(vol, 0.001), now + 0.018);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec + 0.65);
+  gain.gain.exponentialRampToValueAtTime(Math.max(vol, 0.001), now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec + 0.72);
 
   osc1.connect(gain);
   osc2.connect(overtoneGain);
@@ -3983,19 +3994,28 @@ function playCelestaNote(freq, durationSec) {
 
   osc1.start(now);
   osc2.start(now);
-  osc1.stop(now + durationSec + 0.7);
-  osc2.stop(now + durationSec + 0.7);
+  osc1.stop(now + durationSec + 0.76);
+  osc2.stop(now + durationSec + 0.76);
 }
 
 function startMusicBox() {
   stopMusicBox();
   ensureAudioCtx();
-  const beatMs = 420;
+  const beatMs = 370;
   function tick() {
     if (mode !== "musicbox" || !isPlaying) return;
-    const [midi, beats] = MUSIC_BOX_NOTES[musicBoxStep];
-    const freq = 440 * Math.pow(2, (midi - 69) / 12);
-    playCelestaNote(freq, (beats * beatMs) / 1000);
+    const [midi, beats, bassMidi] = MUSIC_BOX_NOTES[musicBoxStep];
+    const durSec = (beats * beatMs) / 1000;
+    if (midi > 0) {
+      const freq = 440 * Math.pow(2, (midi - 69) / 12);
+      playWarmBellTone(freq, durSec, 1.0, "sine");
+    }
+    if (bassMidi > 0) {
+      const bassFreq = 440 * Math.pow(2, (bassMidi - 69) / 12);
+      playWarmBellTone(bassFreq, durSec * 1.4, 0.55, "triangle");
+      // Soft fifth harmony note for cozy Christmas music-box richness
+      playWarmBellTone(bassFreq * 1.498, durSec * 1.2, 0.32, "sine");
+    }
     musicBoxStep = (musicBoxStep + 1) % MUSIC_BOX_NOTES.length;
     musicBoxTimer = setTimeout(tick, beats * beatMs);
   }
@@ -4006,6 +4026,13 @@ function stopMusicBox() {
   if (musicBoxTimer) {
     clearTimeout(musicBoxTimer);
     musicBoxTimer = null;
+  }
+}
+
+function clearYTWatchdog() {
+  if (ytWatchdogTimer) {
+    clearTimeout(ytWatchdogTimer);
+    ytWatchdogTimer = null;
   }
 }
 
@@ -4027,6 +4054,7 @@ function updateTrackHeader(title, artist, ytId) {
 }
 
 function stopAllSources() {
+  clearYTWatchdog();
   stopMusicBox();
   if (!localAudioEl.paused) localAudioEl.pause();
   if (ytPlayer && ytReady && typeof ytPlayer.pauseVideo === "function") {
@@ -4036,43 +4064,73 @@ function stopAllSources() {
   }
 }
 
-function playCurrentTrack() {
-  if (mode === "local") {
-    ensureAudioCtx();
-    if (!localSourceConnected) {
-      const src = audioCtx.createMediaElementSource(localAudioEl);
-      localAnalyser = audioCtx.createAnalyser();
-      localAnalyser.fftSize = 128;
-      localDataArray = new Uint8Array(localAnalyser.frequencyBinCount);
-      src.connect(localAnalyser);
-      localAnalyser.connect(audioCtx.destination);
-      localSourceConnected = true;
+function playAudioElement(statusLabel) {
+  // Phát trực tiếp qua thẻ <audio> gốc (không qua MediaElementSource để tránh lỗi mất tiếng trên iPhone Safari!)
+  localAudioEl.volume = Number(volumeSlider.value) / 100;
+  localAudioEl
+    .play()
+    .then(() => setPlayingUI(true, statusLabel))
+    .catch(() => {
+      // Nếu file MP3 lỗi hoặc trình duyệt chưa mở khóa -> dự phòng hòa âm Giáng Sinh khi người dùng chạm
+      setPlayingUI(false, "Chạm màn hình hoặc nút Play để nghe nhạc");
+    });
+}
+
+// Nếu file music.mp3 bị thiếu hoặc lỗi tải -> tự động chuyển mượt sang hòa âm Giáng Sinh tích hợp sẵn
+localAudioEl.addEventListener("error", () => {
+  if (mode === "repo-mp3") {
+    const boxIdx = PLAYLIST.findIndex((t) => t.type === "musicbox");
+    if (boxIdx >= 0) selectPlaylistTrack(boxIdx, isPlaying);
+  }
+});
+
+function startYTWatchdog() {
+  clearYTWatchdog();
+  // Nếu sau 4.5 giây YouTube vẫn bị trình duyệt/di động chặn không phát được -> tự chuyển Hộp nhạc Giáng Sinh!
+  ytWatchdogTimer = setTimeout(() => {
+    if (mode === "youtube" && !isPlaying) {
+      statusEl.textContent = "YouTube bị chặn trên thiết bị — phát Hộp nhạc Noel";
+      const boxIdx = PLAYLIST.findIndex((t) => t.type === "musicbox");
+      if (boxIdx >= 0) selectPlaylistTrack(boxIdx, true);
     }
-    localAudioEl.volume = Number(volumeSlider.value) / 100;
-    localAudioEl
-      .play()
-      .then(() => setPlayingUI(true, "Đang phát file nhạc của bạn"))
-      .catch(() => setPlayingUI(false, "Nhấn Play để phát nhạc"));
+  }, 4500);
+}
+
+function playCurrentTrack() {
+  ensureAudioCtx(); // Unlock Web Audio immediately inside user click gesture!
+
+  if (mode === "local") {
+    playAudioElement("Đang phát file nhạc của bạn");
     return;
   }
 
   const track = PLAYLIST[currentTrackIdx];
+  if (track.type === "repo-mp3") {
+    mode = "repo-mp3";
+    if (!localAudioEl.src || !localAudioEl.src.endsWith(track.url.replace("./", ""))) {
+      localAudioEl.src = track.url;
+    }
+    playAudioElement("Đang phát nhạc trên server");
+    return;
+  }
+
   if (track.type === "musicbox") {
     mode = "musicbox";
-    setPlayingUI(true, "Đang phát hộp nhạc Noel");
+    setPlayingUI(true, "Đang phát hòa âm Giáng Sinh");
     startMusicBox();
     return;
   }
 
   mode = "youtube";
-  statusEl.textContent =
-    window.location.protocol === "file:"
-      ? "Đang thử YouTube… (hoặc chọn MP3)"
-      : "Đang tải nhạc từ YouTube…";
+  statusEl.textContent = "Đang tải nhạc từ YouTube…";
+  startYTWatchdog();
 
   if (ytPlayer && ytReady) {
-    ytPlayer.setVolume(Number(volumeSlider.value));
-    ytPlayer.playVideo();
+    try {
+      ytPlayer.unMute();
+      ytPlayer.setVolume(Number(volumeSlider.value));
+      ytPlayer.playVideo();
+    } catch (_) {}
   } else {
     pendingYTPlay = true;
   }
@@ -4089,10 +4147,18 @@ function selectPlaylistTrack(index, autoPlay = true) {
   const track = PLAYLIST[currentTrackIdx];
   updateTrackHeader(track.title, track.artist, track.youtubeId);
 
+  if (track.type === "repo-mp3") {
+    mode = "repo-mp3";
+    localAudioEl.src = track.url;
+    if (autoPlay) playCurrentTrack();
+    else setPlayingUI(false, "Sẵn sàng phát nhạc MP3");
+    return;
+  }
+
   if (track.type === "musicbox") {
     mode = "musicbox";
     if (autoPlay) playCurrentTrack();
-    else setPlayingUI(false, "Sẵn sàng phát hộp nhạc");
+    else setPlayingUI(false, "Sẵn sàng phát hòa âm Noel");
     return;
   }
 
@@ -4104,39 +4170,47 @@ function selectPlaylistTrack(index, autoPlay = true) {
       ytPlayer.pauseVideo();
       setPlayingUI(false, "Sẵn sàng phát nhạc");
     } else {
-      setPlayingUI(true, "Đang phát · YouTube");
+      statusEl.textContent = "Đang tải YouTube…";
+      startYTWatchdog();
     }
   } else {
     pendingYTPlay = autoPlay;
+    if (autoPlay) startYTWatchdog();
   }
 }
 
 function initYouTubePlayer() {
   if (ytPlayer || !window.YT || !window.YT.Player) return;
-  const firstTrack = PLAYLIST[0];
+  const ytTrack = PLAYLIST.find((t) => t.type === "youtube") || PLAYLIST[0];
+  const playerVars = {
+    autoplay: 0,
+    controls: 1,
+    rel: 0,
+    modestbranding: 1,
+    playsinline: 1,
+    loop: 1,
+    playlist: ytTrack.youtubeId,
+  };
+  if (window.location.protocol.startsWith("http")) {
+    playerVars.origin = window.location.origin;
+  }
   ytPlayer = new YT.Player("yt-player", {
-    videoId: firstTrack.youtubeId,
-    playerVars: {
-      autoplay: 0,
-      controls: 1,
-      rel: 0,
-      modestbranding: 1,
-      playsinline: 1,
-      loop: 1,
-      playlist: firstTrack.youtubeId,
-    },
+    videoId: ytTrack.youtubeId,
+    playerVars,
     events: {
       onReady: (event) => {
         ytReady = true;
         event.target.setVolume(Number(volumeSlider.value));
         if (pendingYTPlay && mode === "youtube") {
           pendingYTPlay = false;
+          event.target.unMute();
           event.target.playVideo();
         }
       },
       onStateChange: (event) => {
         if (mode !== "youtube") return;
         if (event.data === YT.PlayerState.PLAYING) {
+          clearYTWatchdog();
           setPlayingUI(true, "Đang phát · YouTube");
         } else if (event.data === YT.PlayerState.PAUSED) {
           setPlayingUI(false, "Đã tạm dừng");
@@ -4147,8 +4221,10 @@ function initYouTubePlayer() {
         }
       },
       onError: () => {
-        statusEl.textContent = "YouTube không phát được — chuyển Hộp nhạc Noel";
-        selectPlaylistTrack(PLAYLIST.length - 1, true);
+        clearYTWatchdog();
+        statusEl.textContent = "YouTube bị chặn — chuyển hòa âm Giáng Sinh";
+        const boxIdx = PLAYLIST.findIndex((t) => t.type === "musicbox");
+        if (boxIdx >= 0) selectPlaylistTrack(boxIdx, true);
       },
     },
   });
@@ -4196,31 +4272,62 @@ localAudioInput.addEventListener("change", (e) => {
 
 const introOverlay = document.getElementById("intro-overlay");
 document.getElementById("enter-btn").addEventListener("click", () => {
+  userChoseSilent = false;
   introOverlay.classList.add("hidden");
   triggerWishBurst();
   playCurrentTrack();
 });
 
 document.getElementById("enter-silent-btn").addEventListener("click", () => {
+  userChoseSilent = true;
   introOverlay.classList.add("hidden");
+  pauseCurrentTrack();
   triggerWishBurst();
 });
+
+// Tự động thử phát nhạc ngay khi vào trang (nếu trình duyệt cho phép),
+// và nếu bị trình duyệt chặn autoplay thì mở khóa phát TỨC THÌ ở lần chạm/click đầu tiên bất kỳ!
+function tryAutoStartMusic() {
+  if (userChoseSilent || isPlaying) return;
+  localAudioEl.volume = Number(volumeSlider.value) / 100;
+  localAudioEl
+    .play()
+    .then(() => {
+      mode = "repo-mp3";
+      setPlayingUI(true, "Đang phát · Nhạc Noel mặc định");
+    })
+    .catch(() => {
+      // Trình duyệt yêu cầu 1 chạm đầu tiên -> tự động bật ngay khi người dùng chạm màn hình
+      const unlockOnce = (evt) => {
+        if (userChoseSilent || isPlaying) return;
+        if (
+          evt &&
+          evt.target &&
+          (evt.target.closest("#enter-silent-btn") || evt.target.closest("#play-btn"))
+        ) {
+          return;
+        }
+        playCurrentTrack();
+      };
+      window.addEventListener("pointerdown", unlockOnce, { once: true, capture: true });
+      window.addEventListener("keydown", unlockOnce, { once: true, capture: true });
+    });
+}
+tryAutoStartMusic();
 
 /* ============================================================================
    11. MAIN ANIMATION LOOP
    ============================================================================ */
 const clock = new THREE.Clock();
 const santaNextPos = new THREE.Vector3();
+// Scratch vectors cấp phát sẵn 1 lần để tránh GC lag trong vòng lặp animate()
+const _camUpOffset = new THREE.Vector3(0, 1.9, 0);
+const _camTreeCenter = new THREE.Vector3(0, 4.4, 0);
+const _camRadialOut = new THREE.Vector3();
 
 function getMusicEnergy(elapsed) {
   if (!isPlaying) return 0;
-  if (mode === "local" && localAnalyser && localDataArray) {
-    localAnalyser.getByteFrequencyData(localDataArray);
-    let sum = 0;
-    for (let i = 0; i < 16; i++) sum += localDataArray[i];
-    return Math.min(sum / (16 * 255), 1);
-  }
-  return 0.24 + 0.2 * Math.sin(elapsed * 4.8) * Math.sin(elapsed * 2.4);
+  return 0.26 + 0.22 * Math.sin(elapsed * 4.6) * Math.sin(elapsed * 2.3);
 }
 
 function computeSantaPosition(angle, swoopFactor, targetVec) {
@@ -4233,27 +4340,23 @@ function computeSantaPosition(angle, swoopFactor, targetVec) {
 
 function animate() {
   requestAnimationFrame(animate);
+  if (document.hidden) return;
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.getElapsedTime();
   const energy = getMusicEnergy(t);
 
   skyUniforms.uTime.value = t;
 
-  // Smooth camera orbit / cinematic Santa follow mode
+  // Smooth camera orbit / cinematic Santa follow mode (zero per-frame allocations!)
   if (cameraMode === 1) {
-    // Bay lướt điện ảnh theo sau & chếch bên Ông Già Noel, nhìn xuống cây thông rực rỡ!
     santaForwardDir.copy(santaNextPos).sub(santaFlightGroup.position).normalize();
-    santaBackOffset
-      .copy(santaForwardDir)
-      .multiplyScalar(-5.4)
-      .add(new THREE.Vector3(0, 1.9, 0));
-    // Đẩy nhẹ ra phía ngoài quỹ đạo để thấy trọn cả xe trượt tuyết, 3 tuần lộc và cây thông ở trung tâm
-    const radialOut = santaFlightGroup.position.clone().setY(0).normalize().multiplyScalar(2.6);
-    camDesiredPos.copy(santaFlightGroup.position).add(santaBackOffset).add(radialOut);
+    santaBackOffset.copy(santaForwardDir).multiplyScalar(-5.4).add(_camUpOffset);
+    _camRadialOut.copy(santaFlightGroup.position).setY(0).normalize().multiplyScalar(2.6);
+    camDesiredPos.copy(santaFlightGroup.position).add(santaBackOffset).add(_camRadialOut);
     camDesiredLook
       .copy(santaFlightGroup.position)
       .addScaledVector(santaForwardDir, 2.8)
-      .lerp(new THREE.Vector3(0, 4.4, 0), 0.45);
+      .lerp(_camTreeCenter, 0.45);
 
     camera.position.lerp(camDesiredPos, 0.06);
     camSmoothLookAt.lerp(camDesiredLook, 0.07);
@@ -4282,8 +4385,8 @@ function animate() {
   const starPulse = 1 + Math.sin(t * 2.6) * 0.08 + energy * 0.28;
   starTopper.haloInner.scale.set(3.0 * starPulse, 3.0 * starPulse, 1);
   starTopper.haloOuter.scale.set(5.6 * starPulse, 5.6 * starPulse, 1);
-  starPointLight.intensity = 2.6 + Math.sin(t * 2.6) * 0.42 + energy * 1.1;
-  warmTreeFill.intensity = 2.25 + Math.sin(t * 1.9) * 0.28 + energy * 0.7;
+  starPointLight.intensity = 2.6 + Math.sin(t * 2.6) * 0.42 + energy * 1.1 + fireworkFlashPulse;
+  warmTreeFill.intensity = 2.4 + Math.sin(t * 1.9) * 0.28 + energy * 0.7;
 
   // Flowing upward golden stardust spiral garland
   const gPos = garlandGeo.attributes.position.array;
@@ -4298,17 +4401,18 @@ function animate() {
   }
   garlandGeo.attributes.position.needsUpdate = true;
 
-  // Twinkling fairy light bulbs
-  for (let i = 0; i < bulbObjects.length; i++) {
-    const b = bulbObjects[i];
-    const tw = 0.55 + 0.45 * Math.sin(t * b.speed + b.phase);
-    b.mesh.scale.setScalar(0.82 + tw * 0.45 + energy * 0.28);
-    if (b.halo) {
-      b.halo.material.opacity = 0.34 + tw * 0.58 + energy * 0.18;
-      const hs = 0.45 + tw * 0.28 + energy * 0.22;
-      b.halo.scale.set(hs, hs, 1);
-    }
+  // Twinkling fairy light bulbs (batched vertex color modulation = 1 draw call!)
+  const fColArr = fairyGeo.attributes.color.array;
+  for (let i = 0; i < BULB_COUNT; i++) {
+    const m = bulbMeta[i];
+    const tw = 0.45 + 0.55 * Math.sin(t * m.speed + m.phase) + energy * 0.25;
+    const baseC = bulbBaseColors[i];
+    fColArr[i * 3] = Math.min(baseC.r * tw, 1);
+    fColArr[i * 3 + 1] = Math.min(baseC.g * tw, 1);
+    fColArr[i * 3 + 2] = Math.min(baseC.b * tw, 1);
   }
+  fairyGeo.attributes.color.needsUpdate = true;
+  fairyMat.size = 0.58 + energy * 0.18;
 
   // Lamp post lantern flicker & Snowman scarf breeze
   lampHalos.forEach((h, idx) => {
@@ -4585,11 +4689,8 @@ function animate() {
     });
   }
 
-  // --- EUROPEAN FESTOON STRING LIGHTS TWINKLE ---
-  festoonHalos.forEach((f) => {
-    const sc = 0.62 + Math.sin(t * 2.8 + f.phase) * 0.12 + energy * 0.14;
-    f.sprite.scale.set(sc, sc, 1);
-  });
+  // --- EUROPEAN FESTOON STRING LIGHTS TWINKLE (batched Points!) ---
+  festoonPointsMat.size = 0.6 + Math.sin(t * 2.6) * 0.07 + energy * 0.12;
 
   // --- SHOOTING STAR STREAKING ACROSS THE NIGHT SKY ---
   if (!shootingStarState.active) {
@@ -4728,10 +4829,10 @@ function animate() {
   }
 
   // --- 3D FIREWORKS & GIFT FOUNTAIN PARTICLES ---
-  if (fireworkFlashLight.intensity > 0.02) {
-    fireworkFlashLight.intensity *= Math.pow(0.06, dt);
+  if (fireworkFlashPulse > 0.02) {
+    fireworkFlashPulse *= Math.pow(0.06, dt);
   } else {
-    fireworkFlashLight.intensity = 0;
+    fireworkFlashPulse = 0;
   }
 
   for (let i = activeFireworks.length - 1; i >= 0; i--) {
@@ -4812,7 +4913,7 @@ function handleResize() {
 
   renderer.setSize(w, h);
   renderer.setPixelRatio(
-    Math.min(window.devicePixelRatio || 1, Math.min(w, h) <= 768 ? 1.75 : 2)
+    Math.min(window.devicePixelRatio || 1, Math.min(w, h) <= 768 ? 1.35 : 1.5)
   );
 }
 
