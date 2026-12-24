@@ -616,14 +616,17 @@ body {
   text-overflow: ellipsis;
 }
 
-/* YouTube Drawer: khi ẩn vẫn giữ kích thước thật ở ngoài khung nhìn để trình duyệt KHÔNG chặn phát nhạc YouTube */
+/* YouTube Drawer:
+   - Khi thu gọn, vẫn giữ kích thước thật phía sau màn hình để YouTube API sẵn sàng ngay lập tức
+   - Khi mở (.open), hiển thị gọn gàng với viền sáng vàng dễ chạm nút ▶ trên điện thoại */
 .yt-drawer {
   position: fixed;
-  left: -9999px;
-  bottom: 0;
+  left: 12px;
+  bottom: 12px;
   width: 240px;
-  opacity: 0.01;
+  opacity: 0.001;
   pointer-events: none;
+  z-index: -1;
 }
 
 .yt-drawer.open {
@@ -634,6 +637,12 @@ body {
   margin-top: 10px;
   opacity: 1;
   pointer-events: auto;
+  z-index: auto;
+}
+
+.yt-drawer.needs-tap .yt-frame-wrap {
+  border-color: rgba(255, 224, 140, 0.85);
+  box-shadow: 0 0 0 2px rgba(245, 205, 121, 0.28), 0 8px 24px rgba(200, 44, 61, 0.35);
 }
 
 .yt-frame-wrap {
@@ -643,7 +652,8 @@ body {
   border-radius: 12px;
   overflow: hidden;
   background: #000;
-  border: 1px solid rgba(245, 205, 121, 0.22);
+  border: 1px solid rgba(245, 205, 121, 0.25);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .yt-frame-wrap iframe {
@@ -915,6 +925,12 @@ body {
 
   .volume-wrap {
     flex: 0 0 84px;
+  }
+
+  /* Khung YouTube trên điện thoại làm gọn (~128px) để vẫn thấy rõ cây thông phía trên */
+  .yt-drawer.open .yt-frame-wrap {
+    aspect-ratio: auto;
+    height: 128px;
   }
 
   .drag-hint {

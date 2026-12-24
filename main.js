@@ -6,16 +6,11 @@
 
 /**
  * DANH SÁCH BÀI HÁT MẶC ĐỊNH
- * - Bài mặc định (#0): ./music.mp3 (đẩy sẵn lên Git/Vercel — nghe ngay, cực mượt trên mọi thiết bị!)
- * - Bạn có thể ghi đè file music.mp3 bằng bất kỳ bài hát MP3 nào khác, hoặc bấm "Đổi bản" để nghe YouTube / Hộp nhạc.
+ * - Mặc định (#0): "chờ chút..." (CONGB) qua YouTube.
+ * - Mẹo chạy trực tiếp từ Vercel (không qua YouTube): chỉ cần đặt file `cho-chut.mp3`
+ *   vào cùng thư mục với index.html rồi push lên Git — trang sẽ tự động ưu tiên phát!
  */
 const PLAYLIST = [
-  {
-    type: "repo-mp3",
-    url: "./music.mp3?v=2",
-    title: "Jingle Bells",
-    artist: "Kevin MacLeod · Nhạc Noel mặc định",
-  },
   {
     type: "youtube",
     youtubeId: "aiC_D5WJjGg",
@@ -27,6 +22,12 @@ const PLAYLIST = [
     youtubeId: "70r_9ENVIyE",
     title: "chờ chút... (CONGB812 ver.)",
     artist: "CONGB ft. buitruonglinh",
+  },
+  {
+    type: "repo-mp3",
+    url: "./music.mp3?v=2",
+    title: "Jingle Bells",
+    artist: "Kevin MacLeod · Nhạc Noel dự phòng",
   },
   {
     type: "musicbox",
@@ -3919,7 +3920,7 @@ const localAudioEl = document.getElementById("local-audio");
 const localAudioInput = document.getElementById("local-audio-input");
 
 let currentTrackIdx = 0;
-let mode = "repo-mp3"; // 'repo-mp3' | 'youtube' | 'local' | 'musicbox'
+let mode = "youtube"; // 'repo-mp3' | 'youtube' | 'local' | 'musicbox'
 let isPlaying = false;
 let userChoseSilent = false;
 let ytPlayer = null;
@@ -3939,6 +3940,32 @@ function ensureAudioCtx() {
   }
   return audioCtx;
 }
+
+// Nếu bạn đặt sẵn file cho-chut.mp3 vào repo & push lên Vercel -> tự động ưu tiên phát trực tiếp!
+(async function detectChoChutMP3() {
+  if (window.location.protocol === "file:") return;
+  const candidates = ["./cho-chut.mp3", "./music/cho-chut.mp3"];
+  for (const url of candidates) {
+    try {
+      const res = await fetch(url, { method: "HEAD" });
+      const ctype = res.headers.get("content-type") || "";
+      if (res.ok && !ctype.includes("text/html")) {
+        PLAYLIST.unshift({
+          type: "repo-mp3",
+          url,
+          title: "chờ chút...",
+          artist: "CONGB · Phát trực tiếp từ Server",
+        });
+        currentTrackIdx = 0;
+        mode = "repo-mp3";
+        localAudioEl.src = url;
+        updateTrackHeader(PLAYLIST[0].title, PLAYLIST[0].artist);
+        statusEl.textContent = "Sẵn sàng phát chờ chút... (MP3)";
+        return;
+      }
+    } catch (_) {}
+  }
+})();
 
 // Hòa âm Giáng Sinh tích hợp sẵn (Jingle Bells + We Wish You a Merry Christmas)
 // Format: [melodyMIDI, beats, optionalBassMIDI]
@@ -4084,16 +4111,24 @@ localAudioEl.addEventListener("error", () => {
   }
 });
 
+function setYTDrawerOpen(open, highlightTap = false) {
+  ytDrawer.classList.toggle("open", open);
+  ytDrawer.classList.toggle("needs-tap", open && highlightTap);
+  ytToggleBtn.classList.toggle("active", open);
+  ytToggleBtn.setAttribute("aria-expanded", String(open));
+  ytToggleBtn.textContent = open ? "Ẩn" : "Video";
+}
+
 function startYTWatchdog() {
   clearYTWatchdog();
-  // Nếu sau 4.5 giây YouTube vẫn bị trình duyệt/di động chặn không phát được -> tự chuyển Hộp nhạc Giáng Sinh!
+  // Trên iPhone Safari / Zalo / Messenger, nếu sau 1.8s YouTube chưa tự phát được do chính sách di động
+  // -> tự mở khung YouTube mini gọn gàng ngay trong thanh nhạc để người dùng chạm thẳng nút ▶ là nghe ngay!
   ytWatchdogTimer = setTimeout(() => {
     if (mode === "youtube" && !isPlaying) {
-      statusEl.textContent = "YouTube bị chặn trên thiết bị — phát Hộp nhạc Noel";
-      const boxIdx = PLAYLIST.findIndex((t) => t.type === "musicbox");
-      if (boxIdx >= 0) selectPlaylistTrack(boxIdx, true);
+      setYTDrawerOpen(true, true);
+      statusEl.textContent = "Chạm nút ▶ trên khung video để nghe 'chờ chút...'";
     }
-  }, 4500);
+  }, 1800);
 }
 
 function playCurrentTrack() {
@@ -4122,17 +4157,23 @@ function playCurrentTrack() {
   }
 
   mode = "youtube";
-  statusEl.textContent = "Đang tải nhạc từ YouTube…";
+  statusEl.textContent = "Đang bật 'chờ chút...'…";
   startYTWatchdog();
 
+  // Trên thiết bị di động cảm ứng, mở sẵn khung YouTube mini nếu chưa sẵn sàng để có thể bấm ▶ ngay 1 chạm
   if (ytPlayer && ytReady) {
     try {
       ytPlayer.unMute();
       ytPlayer.setVolume(Number(volumeSlider.value));
       ytPlayer.playVideo();
-    } catch (_) {}
+    } catch (_) {
+      setYTDrawerOpen(true, true);
+    }
   } else {
     pendingYTPlay = true;
+    if (isSmallDevice) {
+      setYTDrawerOpen(true, true);
+    }
   }
 }
 
@@ -4211,7 +4252,13 @@ function initYouTubePlayer() {
         if (mode !== "youtube") return;
         if (event.data === YT.PlayerState.PLAYING) {
           clearYTWatchdog();
-          setPlayingUI(true, "Đang phát · YouTube");
+          const wasAutoOpened = ytDrawer.classList.contains("needs-tap");
+          ytDrawer.classList.remove("needs-tap");
+          setPlayingUI(true, "Đang phát · chờ chút...");
+          // Trên máy tính nếu khung tự mở chỉ để kích phát -> thu gọn lại; trên điện thoại giữ nguyên để iOS không dừng nhạc
+          if (!isSmallDevice && wasAutoOpened) {
+            setYTDrawerOpen(false, false);
+          }
         } else if (event.data === YT.PlayerState.PAUSED) {
           setPlayingUI(false, "Đã tạm dừng");
         } else if (event.data === YT.PlayerState.BUFFERING) {
@@ -4222,9 +4269,13 @@ function initYouTubePlayer() {
       },
       onError: () => {
         clearYTWatchdog();
-        statusEl.textContent = "YouTube bị chặn — chuyển hòa âm Giáng Sinh";
-        const boxIdx = PLAYLIST.findIndex((t) => t.type === "musicbox");
-        if (boxIdx >= 0) selectPlaylistTrack(boxIdx, true);
+        statusEl.textContent = "YouTube không phát được — phát nhạc Noel dự phòng";
+        const mp3Idx = PLAYLIST.findIndex((t) => t.type === "repo-mp3");
+        if (mp3Idx >= 0) selectPlaylistTrack(mp3Idx, true);
+        else {
+          const boxIdx = PLAYLIST.findIndex((t) => t.type === "musicbox");
+          if (boxIdx >= 0) selectPlaylistTrack(boxIdx, true);
+        }
       },
     },
   });
@@ -4245,9 +4296,8 @@ document.getElementById("switch-track-btn").addEventListener("click", () => {
 });
 
 ytToggleBtn.addEventListener("click", () => {
-  const isOpen = ytDrawer.classList.toggle("open");
-  ytToggleBtn.classList.toggle("active", isOpen);
-  ytToggleBtn.setAttribute("aria-expanded", String(isOpen));
+  const willOpen = !ytDrawer.classList.contains("open");
+  setYTDrawerOpen(willOpen, false);
 });
 
 volumeSlider.addEventListener("input", () => {
@@ -4285,35 +4335,24 @@ document.getElementById("enter-silent-btn").addEventListener("click", () => {
   triggerWishBurst();
 });
 
-// Tự động thử phát nhạc ngay khi vào trang (nếu trình duyệt cho phép),
-// và nếu bị trình duyệt chặn autoplay thì mở khóa phát TỨC THÌ ở lần chạm/click đầu tiên bất kỳ!
-function tryAutoStartMusic() {
-  if (userChoseSilent || isPlaying) return;
-  localAudioEl.volume = Number(volumeSlider.value) / 100;
-  localAudioEl
-    .play()
-    .then(() => {
-      mode = "repo-mp3";
-      setPlayingUI(true, "Đang phát · Nhạc Noel mặc định");
-    })
-    .catch(() => {
-      // Trình duyệt yêu cầu 1 chạm đầu tiên -> tự động bật ngay khi người dùng chạm màn hình
-      const unlockOnce = (evt) => {
-        if (userChoseSilent || isPlaying) return;
-        if (
-          evt &&
-          evt.target &&
-          (evt.target.closest("#enter-silent-btn") || evt.target.closest("#play-btn"))
-        ) {
-          return;
-        }
-        playCurrentTrack();
-      };
-      window.addEventListener("pointerdown", unlockOnce, { once: true, capture: true });
-      window.addEventListener("keydown", unlockOnce, { once: true, capture: true });
-    });
-}
-tryAutoStartMusic();
+// Tự mở khóa phát bài mặc định ("chờ chút...") ngay ở lần chạm/bấm đầu tiên bất kỳ
+(function setupFirstTouchMusicUnlock() {
+  const unlockOnce = (evt) => {
+    if (userChoseSilent || isPlaying) return;
+    if (
+      evt &&
+      evt.target &&
+      (evt.target.closest("#enter-silent-btn") ||
+        evt.target.closest("#enter-btn") ||
+        evt.target.closest("#play-btn"))
+    ) {
+      return;
+    }
+    playCurrentTrack();
+  };
+  window.addEventListener("pointerdown", unlockOnce, { once: true, capture: true });
+  window.addEventListener("keydown", unlockOnce, { once: true, capture: true });
+})();
 
 /* ============================================================================
    11. MAIN ANIMATION LOOP
